@@ -82,20 +82,23 @@ body.dark header h1{color:#f8fafc}
 .card h3{margin:.2rem 0 1rem;font-size:1.05rem;color:var(--t);line-height:1.45}
 .acts{display:flex;gap:.5rem}
 /* Kelas Asli Konten, Kartu & Pop-up */
-.wrap{max-width:1140px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
+.wrap{max-width:1080px;margin:0 auto;padding:1.5rem 1.25rem 3rem}
 .tabs{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:1.5rem}
-.tab{background:var(--card);border:1px solid var(--b);padding:.45rem .9rem;border-radius:999px;cursor:pointer;font-size:.85rem;color:var(--t);font-weight:500}
-.tab.active,.tab:hover{background:var(--p);color:#fff;border-color:var(--p);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.1rem}
-.card{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.03);transition:transform .15s,box-shadow .15s}
-.card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,81,50,.08)}
-.badge{display:inline-block;background:#f3efe6;color:#6b4c16;border:1px solid #e2d5bc;font-size:.75rem;font-weight:700;padding:.22rem .65rem;border-radius:6px;margin-bottom:.5rem;width:fit-content}
-.card h3{margin:.2rem 0 1rem;font-size:1.05rem;color:var(--t);line-height:1.45}
-.acts{display:flex;gap:.5rem}
-.btn{flex:1;background:var(--p);color:#fff;border:1px solid var(--p);padding:.55rem .9rem;border-radius:8px;cursor:pointer;font-weight:700;text-align:center;text-decoration:none;font-size:.85rem;transition:all .15s}
-.btn:hover{background:#0b3d26;border-color:#0b3d26}
-.tg{background:#faf8f3;color:#78581e;border:1px solid #c5a059}
-.tg:hover{background:#f1eadb;color:#5c4214;border-color:#b0893e}
+.tab{background:#ffffff;border:1px solid #e2e8f0;padding:.42rem .9rem;border-radius:999px;cursor:pointer;font-size:.84rem;color:#475569;font-weight:500;transition:all .15s}
+.tab.active,.tab:hover{background:var(--p);color:#fff;border-color:var(--p);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:.85rem}
+.card{background:#ffffff;border:1px solid #e6ece8;border-radius:12px;padding:1.05rem 1.25rem;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,.02);transition:all .18s ease}
+.card:hover{transform:translateY(-1px);border-color:#b7d1c2;background:#fcfefd;box-shadow:0 4px 12px rgba(15,81,50,.05)}
+.badge{display:inline-block;background:transparent;color:#5c7a6b;border:none;font-size:.78rem;font-weight:600;padding:0;margin-bottom:.3rem;width:fit-content}
+.card h3{margin:0 0 .85rem;font-size:1rem;font-weight:600;color:#1e293b;line-height:1.45}
+.acts{display:flex;justify-content:space-between;align-items:center;padding-top:.65rem;border-top:1px solid #f1f5f9;gap:1rem}
+.btn{flex:unset;background:transparent;color:var(--p);border:none;padding:0;border-radius:0;cursor:pointer;font-weight:600;text-align:left;text-decoration:none;font-size:.84rem;transition:color .15s}
+.btn:hover{background:transparent;color:#0b3d26;text-decoration:underline}
+.btn::after{content:" →"}
+.tg{background:transparent;color:#78581e;border:none;font-size:.78rem;font-weight:500;text-align:right;opacity:.85}
+.tg:hover{background:transparent;color:#5c4214;opacity:1;text-decoration:underline}
+.tg::after{content:""}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
 
 .modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:100;justify-content:center;align-items:center;padding:1rem}
 .modal.open{display:flex}
