@@ -1491,6 +1491,331 @@ function pilihKategori(nama){
 })();
 </script>
 
+<script>
+(() => {
+  "use strict";
 
+  const JUMLAH_PER_TAHAP = 10;
+
+  function mulai() {
+    if (document.getElementById("pmNyamanStyle")) return;
+
+    const style = document.createElement("style");
+    style.id = "pmNyamanStyle";
+    style.textContent = `
+      .pm-disembunyikan { display:none !important; }
+      .pm-paginasi {
+        display:flex; flex-wrap:wrap; align-items:center;
+        justify-content:space-between; gap:12px; margin:20px 0;
+      }
+      .pm-paginasi p { margin:0; color:#075448; font-size:14px; }
+      .pm-tombol {
+        padding:10px 15px; border:1px solid #075448;
+        border-radius:8px; background:#fff; color:#075448;
+        font:inherit; font-weight:700; cursor:pointer;
+        line-height:1.5;
+      }
+      .pm-tombol:disabled { opacity:.4; cursor:default; }
+      .pm-rujukan {
+        margin:24px 0; padding:14px 0;
+        border-top:1px solid #dce7e1;
+      }
+      .pm-rujukan > summary {
+        cursor:pointer; font-weight:700; color:#075448;
+        padding:8px 0;
+      }
+      .pm-navigasi {
+        display:flex; flex-wrap:wrap;
+        justify-content:space-between; gap:10px;
+        margin:24px 0 12px;
+      }
+      #mi {
+        max-width:65ch; margin-inline:auto;
+        line-height:1.85; overflow-wrap:anywhere;
+      }
+      #mi p { margin:1.3em 0; }
+      @media(max-width:600px) {
+        .pm-navigasi button { flex:1 1 40%; }
+        .pm-navigasi .pm-kembali { order:3; flex-basis:100%; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    /*
+     * Batasi kartu materi menjadi 10 per tahap.
+     * Daftar dikenali dari tombol "Baca Ringkasan".
+     */
+    function tombolBacaan(root) {
+      return [...root.querySelectorAll("button, a")].filter(el =>
+        /baca\s+ringkasan|ringkasan\s+bacaan/i.test(
+          el.textContent.trim()
+        )
+      );
+    }
+
+    function kartuDari(tombol) {
+      return tombol.closest(
+        ".material-card, .card, article, .module-reading"
+      );
+    }
+
+    function pasangPaginasi() {
+      const kelompok = new Map();
+
+      tombolBacaan(document).forEach(tombol => {
+        const kartu = kartuDari(tombol);
+        if (!kartu || !kartu.parentElement) return;
+
+        const wadah = kartu.parentElement;
+        if (!kelompok.has(wadah)) kelompok.set(wadah, new Set());
+        kelompok.get(wadah).add(kartu);
+      });
+
+      kelompok.forEach((set, wadah) => {
+        const kartu = [...set];
+
+        /*
+         * Hindari membatasi wadah campuran yang juga berisi
+         * kelompok atau elemen selain kartu.
+         */
+        if (kartu.length <= JUMLAH_PER_TAHAP) {
+          kartu.forEach(el => el.classList.remove("pm-disembunyikan"));
+          return;
+        }
+
+        const kontrolLama = wadah.nextElementSibling;
+        if (
+          kontrolLama?.classList.contains("pm-paginasi") &&
+          kontrolLama._pmKartu?.length === kartu.length &&
+          kontrolLama._pmKartu.every((el, i) => el === kartu[i])
+        ) return;
+
+        if (kontrolLama?.classList.contains("pm-paginasi")) {
+          kontrolLama.remove();
+        }
+
+        let batas = JUMLAH_PER_TAHAP;
+
+        const kontrol = document.createElement("div");
+        kontrol.className = "pm-paginasi";
+        kontrol._pmKartu = kartu;
+
+        const status = document.createElement("p");
+        status.setAttribute("role", "status");
+
+        const tombol = document.createElement("button");
+        tombol.type = "button";
+        tombol.className = "pm-tombol";
+        tombol.textContent = "Tampilkan 10 berikutnya";
+
+        function tampilkan() {
+          kartu.forEach((el, i) => {
+            el.classList.toggle("pm-disembunyikan", i >= batas);
+          });
+
+          status.textContent =
+            "Menampilkan " + Math.min(batas, kartu.length) +
+            " dari " + kartu.length + " materi";
+
+          tombol.hidden = batas >= kartu.length;
+        }
+
+        tombol.addEventListener("click", () => {
+          batas += JUMLAH_PER_TAHAP;
+          tampilkan();
+        });
+
+        kontrol.append(status, tombol);
+        wadah.insertAdjacentElement("afterend", kontrol);
+        tampilkan();
+      });
+    }
+
+    /*
+     * Tutup daftar panjang pada pembukaan awal.
+     * Tautan langsung ke bagian tertentu tetap dihormati.
+     */
+    if (!location.hash || location.hash === "#beranda") {
+      document.querySelectorAll("details").forEach(detail => {
+        const judul =
+          detail.querySelector(":scope > summary")?.textContent || "";
+
+        if (
+          /semua materi|koleksi kitab|materi terbaru|modul kajian/i
+            .test(judul)
+        ) {
+          detail.open = false;
+        }
+      });
+    }
+
+    /*
+     * Lipat panel sumber tambahan jika tersedia.
+     * Isi dan tautan aslinya tetap dipertahankan.
+     */
+    function lipatRujukan() {
+      const panel = document.getElementById("pmSumberTambahan");
+      if (!panel || panel.closest(".pm-rujukan")) return;
+
+      const detail = document.createElement("details");
+      detail.className = "pm-rujukan";
+
+      const judul = document.createElement("summary");
+      judul.textContent = "Sumber dan Rujukan";
+
+      panel.before(detail);
+      detail.append(judul, panel);
+
+      const judulLama = panel.querySelector("h3");
+      if (judulLama?.textContent.trim() === "Sumber dan Rujukan") {
+        judulLama.hidden = true;
+      }
+    }
+
+    /*
+     * Navigasi menggunakan tombol ringkasan yang sudah ada,
+     * sehingga tetap mengikuti fungsi pembaca situs.
+     */
+    const isi = document.getElementById("mi");
+    const badge = document.getElementById("mb");
+
+    if (isi && badge) {
+      const navigasi = document.createElement("nav");
+      navigasi.className = "pm-navigasi";
+      navigasi.setAttribute("aria-label", "Navigasi bacaan");
+
+      function buatTombol(teks, kelas) {
+        const tombol = document.createElement("button");
+        tombol.type = "button";
+        tombol.className = "pm-tombol " + (kelas || "");
+        tombol.textContent = teks;
+        return tombol;
+      }
+
+      const sebelumnya = buatTombol("← Sebelumnya");
+      const kembali = buatTombol("Kembali ke daftar", "pm-kembali");
+      const berikutnya = buatTombol("Berikutnya →");
+
+      navigasi.append(sebelumnya, kembali, berikutnya);
+      isi.insertAdjacentElement("afterend", navigasi);
+
+      function kodeAktif() {
+        return (
+          badge.textContent.match(
+            /\b[A-Z]+(?:-I[‘’']?RAB)?-\d+(?:\.\d+)?/i
+          )?.[0] || ""
+        ).toUpperCase();
+      }
+
+      function daftarBacaan() {
+        const aktif = kodeAktif();
+        const prefiks = aktif.replace(/\d+(?:\.\d+)?$/, "");
+        const hasil = new Map();
+
+        tombolBacaan(document).forEach(tombol => {
+          const kartu = kartuDari(tombol);
+          if (!kartu) return;
+
+          const kode = (
+            kartu.textContent.match(
+              /\b[A-Z]+(?:-I[‘’']?RAB)?-\d+(?:\.\d+)?/i
+            )?.[0] || ""
+          ).toUpperCase();
+
+          if (
+            kode &&
+            kode.replace(/\d+(?:\.\d+)?$/, "") === prefiks &&
+            !hasil.has(kode)
+          ) {
+            hasil.set(kode, tombol);
+          }
+        });
+
+        return [...hasil.entries()].sort((a, b) =>
+          a[0].localeCompare(b[0], "id", { numeric:true })
+        );
+      }
+
+      function segarkanNavigasi() {
+        const daftar = daftarBacaan();
+        const posisi = daftar.findIndex(([kode]) => kode === kodeAktif());
+
+        sebelumnya.disabled = posisi <= 0;
+        berikutnya.disabled =
+          posisi < 0 || posisi >= daftar.length - 1;
+
+        document.querySelectorAll(".pm-rujukan").forEach(el => {
+          el.open = false;
+        });
+      }
+
+      function pindah(arah) {
+        const daftar = daftarBacaan();
+        const posisi = daftar.findIndex(([kode]) => kode === kodeAktif());
+        const tujuan = daftar[posisi + arah];
+        if (posisi < 0 || !tujuan) return;
+
+        tujuan[1].click();
+
+        const dialog = isi.closest("dialog");
+        if (dialog) dialog.scrollTop = 0;
+      }
+
+      sebelumnya.addEventListener("click", () => pindah(-1));
+      berikutnya.addEventListener("click", () => pindah(1));
+
+      kembali.addEventListener("click", () => {
+        const dialog = isi.closest("dialog");
+
+        if (dialog) {
+          dialog.close();
+          return;
+        }
+
+        const tutup = [...document.querySelectorAll("button, a")]
+          .find(el => /^tutup(?:\s|×|✕|$)/i.test(el.textContent.trim()));
+
+        if (tutup) tutup.click();
+      });
+
+      new MutationObserver(segarkanNavigasi).observe(badge, {
+        childList:true,
+        subtree:true,
+        characterData:true
+      });
+
+      segarkanNavigasi();
+    }
+
+    let jadwal;
+    const observer = new MutationObserver(() => {
+      clearTimeout(jadwal);
+      jadwal = setTimeout(() => {
+        observer.disconnect();
+        pasangPaginasi();
+        lipatRujukan();
+        observer.observe(document.body, {
+          childList:true,
+          subtree:true
+        });
+      }, 100);
+    });
+
+    pasangPaginasi();
+    lipatRujukan();
+
+    observer.observe(document.body, {
+      childList:true,
+      subtree:true
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mulai, { once:true });
+  } else {
+    mulai();
+  }
+})();
+</script>
 </body>
 </html>
