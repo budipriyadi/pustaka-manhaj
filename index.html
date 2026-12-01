@@ -1501,7 +1501,7 @@ function pilihKategori(nama){
   function ambilDibaca() {
     try {
       return new Set(JSON.parse(localStorage.getItem(STORAGE_DIBACA) || "[]"));
-    } catch {
+    } catch (e) {
       return new Set();
     }
   }
@@ -1512,7 +1512,7 @@ function pilihKategori(nama){
     set.add(kode.toUpperCase());
     try {
       localStorage.setItem(STORAGE_DIBACA, JSON.stringify([...set]));
-    } catch {}
+    } catch (e) {}
   }
 
   function mulai() {
@@ -1533,7 +1533,7 @@ function pilihKategori(nama){
         margin-top: 12px !important;
       }
 
-      /* Kartu Materi 3 Kolom Horizontal (Kode | Judul + ✓ Dibaca | Baca Ringkasan →) */
+      /* Kartu Materi 3 Kolom Horizontal: [KODE] | [Judul + ✓ Dibaca] | [Baca Ringkasan →] */
       body .pm-grid-utama > .pm-kartu-rapi {
         display: grid !important;
         grid-template-columns: 68px minmax(0, 1fr) auto !important;
@@ -1554,7 +1554,7 @@ function pilihKategori(nama){
         box-shadow: 0 3px 10px rgba(7, 84, 72, 0.08) !important;
       }
 
-      /* Paksa sembunyi untuk kartu di luar batas tahap saat ini */
+      /* Paksa sembunyi untuk kartu ke-11 dst. */
       body .pm-grid-utama > .pm-kartu-rapi.pm-disembunyikan,
       body .pm-disembunyikan {
         display: none !important;
@@ -1729,8 +1729,13 @@ function pilihKategori(nama){
       document.body.appendChild(btnBeranda);
     }
 
+    function ekstrakKode(teks) {
+      const m = String(teks || "").match(/\b[A-Z]+(?:-I[‘’']?RAB)?-\d+(?:\.\d+)?/i);
+      return m ? m[0].toUpperCase() : "";
+    }
+
     function tombolBacaan(root) {
-      return [...root.querySelectorAll("button, a")].filter((el) =>
+      return Array.from(root.querySelectorAll("button, a")).filter((el) =>
         /baca\s+ringkasan|ringkasan\s+bacaan|baca\s+kajian|lihat\s+sumber/i.test(
           el.textContent.trim()
         )
@@ -1743,20 +1748,16 @@ function pilihKategori(nama){
       );
     }
 
-    /* 2. Ubah struktur isi kartu menjadi 3 kolom horizontal */
+    /* 2. Tata ulang kartu menjadi 3 kolom horizontal + ✓ Dibaca */
     function tataKartu(kartu, tombol, daftarDibaca) {
       if (!kartu || kartu.dataset.pmFormatted === "1") return;
 
-      const teksPenuh = kartu.textContent || "";
-      const cocokKode = teksPenuh.match(
-        /\b[A-Z]+(?:-I[‘’']?RAB)?-\d+(?:\.\d+)?/i
-      );
-      if (!cocokKode) return;
+      const kode = ekstrakKode(kartu.textContent);
+      if (!kode) return;
 
-      const kode = cocokKode.toUpperCase();
       const elJudul = kartu.querySelector("h3, h4, .title, strong");
       const judulTeks = elJudul
-        ? elJudul.textContent.replace(cocokKode, "").trim()
+        ? elJudul.textContent.replace(new RegExp(kode, "i"), "").trim()
         : "";
       if (!judulTeks) return;
 
@@ -1810,7 +1811,7 @@ function pilihKategori(nama){
 
         tataKartu(kartu, tombol, daftarDibaca);
 
-
+        const wadah = kartu.parentElement;
 
 </body>
 </html>
