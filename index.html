@@ -1491,6 +1491,346 @@ function pilihKategori(nama){
 })();
 </script>
 
+<script>
+(() => {
+  "use strict";
+
+  const JUMLAH_PER_TAHAP = 10;
+  const STORAGE_DIBACA = "pm_materi_dibaca_v1";
+
+  function ambilDibaca() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(STORAGE_DIBACA) || "[]"));
+    } catch {
+      return new Set();
+    }
+  }
+
+  function simpanDibaca(kode) {
+    if (!kode) return;
+    const set = ambilDibaca();
+    set.add(kode.toUpperCase());
+    try {
+      localStorage.setItem(STORAGE_DIBACA, JSON.stringify([...set]));
+    } catch {}
+  }
+
+  function mulai() {
+    if (document.getElementById("pmChatgptStyle")) return;
+
+    const style = document.createElement("style");
+    style.id = "pmChatgptStyle";
+    style.textContent = `
+      /* Wadah daftar kartu (Grid 2 kolom seperti di gambar) */
+      .pm-grid-utama {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px 16px !important;
+        background: #ffffff;
+        border: 1px solid #d5e5de;
+        border-radius: 18px;
+        padding: 20px;
+        margin-top: 12px;
+      }
+
+      /* Gaya setiap kartu materi */
+      .pm-kartu-rapi {
+        display: grid !important;
+        grid-template-columns: 64px minmax(0, 1fr) auto !important;
+        align-items: center !important;
+        gap: 12px !important;
+        background: #ffffff !important;
+        border: 1px solid #d8e6df !important;
+        border-radius: 12px !important;
+        padding: 16px 18px !important;
+        margin: 0 !important;
+        box-shadow: 0 1px 2px rgba(7, 84, 72, 0.03) !important;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+      }
+
+      .pm-kartu-rapi:hover,
+      .pm-kartu-rapi:focus-within {
+        border-color: #075448 !important;
+        box-shadow: 0 3px 10px rgba(7, 84, 72, 0.08) !important;
+      }
+
+      /* Kolom 1: Kode Materi (KUF-01, UF-01, dll.) */
+      .pm-kode-badge {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #5b726a;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+
+      /* Kolom 2: Judul + Status Dibaca */
+      .pm-konten-tengah {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        min-width: 0;
+      }
+
+      .pm-judul-teks {
+        margin: 0 !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+        line-height: 1.4 !important;
+        color: #132a24 !important;
+      }
+
+      .pm-status-dibaca {
+        font-size: 12px;
+        font-weight: 700;
+        color: #075448;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      /* Kolom 3: Tautan/Tombol Baca Ringkasan -> */
+      .pm-aksi-kanan {
+        background: transparent !important;
+        border: none !important;
+        padding: 4px 0 !important;
+        color: #075448 !important;
+        font-size: 13px !important;
+        font-weight: 600 !important;
+        white-space: nowrap !important;
+        cursor: pointer !important;
+        text-decoration: none !important;
+      }
+
+      .pm-aksi-kanan:hover {
+        text-decoration: underline !important;
+      }
+
+      /* Paginasi bawah */
+      .pm-disembunyikan { display: none !important; }
+      .pm-paginasi {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 18px 0 8px;
+      }
+      .pm-paginasi p {
+        margin: 0;
+        color: #355249;
+        font-size: 14px;
+      }
+      .pm-tombol {
+        padding: 10px 18px;
+        border: 1.5px solid #075448;
+        border-radius: 10px;
+        background: #ffffff;
+        color: #075448;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        line-height: 1.4;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .pm-tombol:hover:not(:disabled) {
+        background: #075448;
+        color: #ffffff;
+      }
+      .pm-tombol:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      /* Tombol melayang "Beranda" di kanan bawah */
+      .pm-beranda-float {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 999;
+        padding: 10px 20px;
+        border: none;
+        border-radius: 999px;
+        background: #075448;
+        color: #ffffff !important;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none !important;
+        box-shadow: 0 4px 14px rgba(7, 84, 72, 0.28);
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+      .pm-beranda-float:hover {
+        background: #053e35;
+        transform: translateY(-2px);
+      }
+
+      /* Rujukan & Navigasi dalam modal bacaan */
+      .pm-rujukan {
+        margin: 24px 0;
+        padding: 14px 0;
+        border-top: 1px solid #dce7e1;
+      }
+      .pm-rujukan > summary {
+        cursor: pointer;
+        font-weight: 700;
+        color: #075448;
+        padding: 8px 0;
+      }
+      .pm-navigasi {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 24px 0 12px;
+      }
+      #mi {
+        max-width: 65ch;
+        margin-inline: auto;
+        line-height: 1.85;
+        overflow-wrap: anywhere;
+      }
+      #mi p { margin: 1.3em 0; }
+
+      /* Responsif untuk layar HP */
+      @media (max-width: 820px) {
+        .pm-grid-utama {
+          grid-template-columns: 1fr !important;
+          padding: 14px;
+        }
+        .pm-kartu-rapi {
+          grid-template-columns: 56px minmax(0, 1fr) !important;
+        }
+        .pm-aksi-kanan {
+          grid-column: 2;
+          justify-self: start;
+          margin-top: 2px;
+        }
+        .pm-navigasi button { flex: 1 1 40%; }
+        .pm-navigasi .pm-kembali { order: 3; flex-basis: 100%; }
+      }
+    `;
+    document.head.appendChild(style);
+
+    /* 1. Tombol melayang "Beranda" */
+    if (!document.getElementById("pmBerandaFloat")) {
+      const btnBeranda = document.createElement("a");
+      btnBeranda.id = "pmBerandaFloat";
+      btnBeranda.className = "pm-beranda-float";
+      btnBeranda.href = "#beranda";
+      btnBeranda.textContent = "Beranda";
+      btnBeranda.addEventListener("click", (e) => {
+        if (location.hash === "#beranda" || !location.hash) {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      });
+      document.body.appendChild(btnBeranda);
+    }
+
+    function tombolBacaan(root) {
+      return [...root.querySelectorAll("button, a")].filter((el) =>
+        /baca\s+ringkasan|ringkasan\s+bacaan|baca\s+kajian|lihat\s+sumber/i.test(
+          el.textContent.trim()
+        )
+      );
+    }
+
+    function kartuDari(tombol) {
+      return tombol.closest(
+        ".material-card, .card, article, .module-reading, li"
+      );
+    }
+
+    /* 2. Tata ulang struktur tiap kartu agar menjadi 3 kolom horizontal + ✓ Dibaca */
+    function tataKartu(kartu, tombol, daftarDibaca) {
+      if (!kartu || kartu.dataset.pmFormatted === "1") return;
+
+      const teksPenuh = kartu.textContent || "";
+      const cocokKode = teksPenuh.match(
+        /\b[A-Z]+(?:-I[‘’']?RAB)?-\d+(?:\.\d+)?/i
+      );
+      if (!cocokKode) return;
+
+      const kode = cocokKode[0].toUpperCase();
+      const elJudul = kartu.querySelector("h3, h4, .title, strong");
+      const judulTeks = elJudul
+        ? elJudul.textContent.replace(cocokKode[0], "").trim()
+        : "";
+      if (!judulTeks) return;
+
+      kartu.dataset.pmFormatted = "1";
+      kartu.dataset.pmKode = kode;
+      kartu.classList.add("pm-kartu-rapi");
+
+      const badgeKode = document.createElement("span");
+      badgeKode.className = "pm-kode-badge";
+      badgeKode.textContent = kode;
+
+      const tengah = document.createElement("div");
+      tengah.className = "pm-konten-tengah";
+
+      const judulBaru = document.createElement("div");
+      judulBaru.className = "pm-judul-teks";
+      judulBaru.textContent = judulTeks;
+      tengah.appendChild(judulBaru);
+
+      if (daftarDibaca.has(kode)) {
+        const tandaDibaca = document.createElement("span");
+        tandaDibaca.className = "pm-status-dibaca";
+        tandaDibaca.textContent = "✓ Dibaca";
+        tengah.appendChild(tandaDibaca);
+      }
+
+      tombol.classList.add("pm-aksi-kanan");
+      tombol.textContent = "Baca Ringkasan →";
+      tombol.addEventListener("click", () => {
+        simpanDibaca(kode);
+        if (!tengah.querySelector(".pm-status-dibaca")) {
+          const tandaDibaca = document.createElement("span");
+          tandaDibaca.className = "pm-status-dibaca";
+          tandaDibaca.textContent = "✓ Dibaca";
+          tengah.appendChild(tandaDibaca);
+        }
+      });
+
+      kartu.innerHTML = "";
+      kartu.append(badgeKode, tengah, tombol);
+    }
+
+    /* 3. Terapkan Grid 2 Kolom & Paginasi 10 Materi */
+    function pasangGridDanPaginasi() {
+      const kelompok = new Map();
+      const daftarDibaca = ambilDibaca();
+
+      tombolBacaan(document).forEach((tombol) => {
+        const kartu = kartuDari(tombol);
+        if (!kartu || !kartu.parentElement) return;
+
+        tataKartu(kartu, tombol, daftarDibaca);
+
+        const wadah = kartu.parentElement;
+        if (!kelompok.has(wadah)) kelompok.set(wadah, new Set());
+        kelompok.get(wadah).add(kartu);
+      });
+
+      kelompok.forEach((set, wadah) => {
+        const kartu = [...set];
+        if (kartu.length >= 2) {
+          wadah.classList.add("pm-grid-utama");
+        }
+
+        if (kartu.length <= JUMLAH_PER_TAHAP) {
+          kartu.forEach((el) => el.classList.remove("pm-disembunyikan"));
+          const kontrolSisa = wadah.nextElementSibling;
+          if (kontrolSisa?.classList.contains("pm-paginasi")) {
+            kontrolSisa.remove();
+          }
+          return;
+        }
+
+        const kontrolLama = wadah.nextElementSibling;
 
 </body>
 </html>
