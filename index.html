@@ -1603,5 +1603,128 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   }
 })();
 </script>
+
+  <script>
+(() => {
+  function mulai() {
+    const grid = document.getElementById("grid");
+    const kontrol = document.getElementById("pmTahap");
+    if (!grid || !kontrol) return;
+
+    const style = document.createElement("style");
+    style.textContent = `
+      #pmTahap {
+        grid-column: 1 / -1;
+        width: 100%;
+        box-sizing: border-box;
+        justify-content: space-between;
+        margin: 18px 0;
+        padding: 12px 0;
+      }
+
+      #materiPendukungSection {
+        grid-column: 1 / -1;
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      #materiPendukungSection > details {
+        border-top: 1px solid #dce7e1;
+        padding-top: 18px;
+      }
+
+      #materiPendukungSection > details > summary {
+        cursor: pointer;
+        color: #145c43;
+        font-size: 18px;
+        font-weight: 700;
+        padding: 12px 0;
+      }
+
+      #materiPendukungSection > details > .support-grid {
+        margin-top: 16px;
+      }
+
+      @media (max-width: 600px) {
+        #pmTahap {
+          gap: 14px;
+        }
+        #pmTambah {
+          width: 100%;
+        }
+      }
+    `;
+    document.head.appendChild(style);
+
+    function rapikan() {
+      const pendukung =
+        document.getElementById("materiPendukungSection");
+
+      if (pendukung && pendukung.parentElement === grid) {
+        /*
+         * Tombol berada setelah materi utama,
+         * sebelum bagian materi pendukung.
+         */
+        if (kontrol.nextElementSibling !== pendukung) {
+          grid.insertBefore(kontrol, pendukung);
+        }
+
+        /*
+         * Lipat materi pendukung tanpa mengganti kartu
+         * maupun fungsi tombol bacaannya.
+         */
+        if (!pendukung.querySelector(":scope > details")) {
+          const daftar = pendukung.querySelector(".support-grid");
+          if (!daftar) return;
+
+          const jumlah = daftar.querySelectorAll(".card").length;
+          const kepala = pendukung.querySelector(".support-head");
+          if (kepala) kepala.hidden = true;
+
+          const detail = document.createElement("details");
+          const judul = document.createElement("summary");
+
+          judul.textContent = "Materi pendukung (" + jumlah + ")";
+          detail.append(judul, daftar);
+          pendukung.appendChild(detail);
+        }
+      } else {
+        /*
+         * Pada kategori tanpa materi pendukung,
+         * tombol tetap setelah daftar utama.
+         */
+        if (grid.nextElementSibling !== kontrol) {
+          grid.insertAdjacentElement("afterend", kontrol);
+        }
+      }
+    }
+
+    let dijadwalkan = false;
+
+    const observer = new MutationObserver(() => {
+      if (dijadwalkan) return;
+      dijadwalkan = true;
+
+      requestAnimationFrame(() => {
+        dijadwalkan = false;
+        observer.disconnect();
+        rapikan();
+        observer.observe(grid, { childList: true });
+      });
+    });
+
+    rapikan();
+    observer.observe(grid, { childList: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mulai, {
+      once: true
+    });
+  } else {
+    mulai();
+  }
+})();
+</script>
 </body>
 </html>
