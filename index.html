@@ -1528,13 +1528,12 @@ function mulaiTahap(){
   cocok.forEach((c,i)=>c.classList.toggle('pm-terlipat',i>=window.pmBatasMateri));
   const n=Math.min(window.pmBatasMateri,cocok.length);
   status.textContent='Menampilkan '+n+' dari '+cocok.length+' materi';
-  panel.hidden=!panel.hidden = cocok.length === 0;
+  panel.hidden = cocok.length === 0;
 
 const tombolAktif = document.getElementById("pmTambah");
-
 if (tombolAktif) {
   tombolAktif.hidden = n >= cocok.length;
-}cocok.length;tambah.hidden=n>=cocok.length;
+}
  };
  tambah.addEventListener('click',()=>{window.pmBatasMateri+=10;window.pmAturTahap();});
  filterAll();
