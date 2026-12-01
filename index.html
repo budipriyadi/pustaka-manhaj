@@ -1533,6 +1533,75 @@ function mulaiTahap(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mulaiTahap,{once:true});else mulaiTahap();
 })();
 </script>
+<script>
+(() => {
+  function perbaikiTombol() {
+    const grid = document.getElementById("grid");
+    const tombolLama = document.getElementById("pmTambah");
 
+    if (!grid || !tombolLama) return;
+
+    /*
+     * Ganti tombol untuk melepas penangan klik sebelumnya,
+     * sehingga satu klik hanya menambahkan satu tahap.
+     */
+    const tombol = tombolLama.cloneNode(true);
+    tombolLama.replaceWith(tombol);
+
+    tombol.addEventListener("click", () => {
+      const kartu = [...grid.children].filter(el =>
+        el.classList.contains("card") &&
+        el.dataset.pmCocok === "1"
+      );
+
+      const batasLama = Number(window.pmBatasMateri) || 10;
+      const materiBaru = kartu[batasLama];
+
+      window.pmBatasMateri = batasLama + 10;
+
+      if (typeof window.pmAturTahap === "function") {
+        window.pmAturTahap();
+      }
+
+      /*
+       * Tempatkan materi utama sebelum materi pendukung.
+       */
+      const pendukung = [...grid.children].find(el =>
+        el.id === "materiPendukungSection" ||
+        el.classList.contains("support-wrap")
+      );
+
+      if (pendukung) {
+        kartu.forEach(el => {
+          grid.insertBefore(el, pendukung);
+        });
+      }
+
+      /*
+       * Arahkan layar ke materi pertama yang baru dibuka.
+       */
+      if (materiBaru) {
+        requestAnimationFrame(() => {
+          materiBaru.style.scrollMarginTop = "120px";
+          materiBaru.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+          });
+        });
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      perbaikiTombol,
+      { once: true }
+    );
+  } else {
+    perbaikiTombol();
+  }
+})();
+</script>
 </body>
 </html>
