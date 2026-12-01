@@ -661,7 +661,8 @@ document.getElementById('cntKitab').innerText=totalKitab;
 document.getElementById('cnt').innerText=jmlMateri+totalKitab;
 let curCat='Semua',curItem=null;
 function setCat(c,el){curCat=c;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');filterAll();}
-function filterAll(){
+function filterAll(pertahankanTahap=false){
+if(!pertahankanTahap) window.pmBatasMateri=10;
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/usul/g,'ushul').replace(/fiqih|fiqh/g,'fikih');
 const qRaw=document.getElementById('q').value.trim();
 const q=norm(qRaw);
@@ -683,11 +684,15 @@ if(q&&matchCount)box.classList.add('open');
 else if(!q)box.classList.remove('open');
 });
 document.querySelectorAll('#grid .card').forEach(c=>{
-if(curCat==='Koleksi Kitab'){c.style.display='none';return;}
-const cTxt=norm(c.innerText);
+if(curCat==='Koleksi Kitab'){c.style.display='none';c.dataset.pmCocok='0';c.classList.remove('pm-terlipat');return;}
+const cTxt=norm(c.textContent);
 const okQ=!q||cTxt.includes(q)||(q==='ushul fikih'&&cTxt.includes('ushul'));
-c.style.display=((curCat==='Semua'||c.getAttribute('data-c')===curCat)&&okQ)?'flex':'none';
+const cocok=(curCat==='Semua'||c.getAttribute('data-c')===curCat)&&okQ;
+c.dataset.pmCocok=cocok?'1':'0';
+c.classList.remove('pm-terlipat');
+c.style.display=cocok?'flex':'none';
 });
+if(window.pmAturTahap)window.pmAturTahap();
 }
 function autoLinkRujukan(html){
   const surahMap={
@@ -1003,7 +1008,7 @@ function pilihKategori(nama){
   let kategoriTerakhir='';
   function segarkanModul(){
     rekamSemuaKartu();
-    const kartuAktif=Array.from(document.querySelectorAll('.card')).filter(c=>!c.closest('.support-wrap') && c.offsetParent!==null);
+    const kartuAktif=Array.from(document.querySelectorAll('.card')).filter(c=>!c.closest('.support-wrap') && c.dataset.pmCocok==='1');
     const lama=document.getElementById('materiPendukungSection');
 
     if(!kartuAktif.length){
@@ -1488,6 +1493,46 @@ function pilihKategori(nama){
 })();
 </script>
 
+
+
+<style>
+#grid > .card.pm-terlipat {display:none !important;}
+#pmTahap {display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin:24px 0;padding:12px;}
+#pmTahap[hidden],#pmTambah[hidden]{display:none !important;}
+#pmTahap p{margin:0;color:#475569;font-size:14px;}
+#pmTambah{border:0;border-radius:8px;background:#166534;color:white;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;}
+</style>
+<script>
+(() => {
+function mulaiTahap(){
+ const grid=document.getElementById('grid');
+ if(!grid || document.getElementById('pmTahap'))return;
+ const panel=document.createElement('div');panel.id='pmTahap';
+ const status=document.createElement('p');status.setAttribute('role','status');
+ const tambah=document.createElement('button');tambah.id='pmTambah';tambah.type='button';tambah.textContent='Tampilkan 10 berikutnya';
+ panel.append(status,tambah);grid.after(panel);
+ window.pmBatasMateri=10;
+ window.pmAturTahap=function(){
+  const kartu=[...grid.children].filter(c=>c.classList.contains('card'));
+  const cocok=kartu.filter(c=>c.dataset.pmCocok==='1');
+  kartu.forEach(c=>c.classList.remove('pm-terlipat'));
+  cocok.forEach((c,i)=>c.classList.toggle('pm-terlipat',i>=window.pmBatasMateri));
+  const n=Math.min(window.pmBatasMateri,cocok.length);
+  status.textContent='Menampilkan '+n+' dari '+cocok.length+' materi';
+  panel.hidden=!cocok.length;tambah.hidden=n>=cocok.length;
+ };
+ tambah.addEventListener('click',()=>{window.pmBatasMateri+=10;window.pmAturTahap();});
+ filterAll();
+ const kode=(new URLSearchParams(location.search).get('m')||'').trim().toUpperCase();
+ if(kode){
+  const kartu=[...grid.children].filter(c=>c.classList.contains('card')&&c.dataset.pmCocok==='1');
+  const posisi=kartu.findIndex(c=>(c.querySelector('.badge')?.textContent.split('·')[0]||'').trim().toUpperCase()===kode);
+  if(posisi>=0){window.pmBatasMateri=Math.max(10,Math.ceil((posisi+1)/10)*10);window.pmAturTahap();}
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mulaiTahap,{once:true});else mulaiTahap();
+})();
+</script>
 
 </body>
 </html>
