@@ -1291,13 +1291,19 @@ function pilihKategori(nama){
   const sunnahUrl = path => "https://sunnah" + ".com/" + path;
 
   const PUSTAKA_MODUL = {
-    AQK: {
-      teks: "Tanya Jawab Tentang Azab dan Nikmat Qubur & Syarḥ al-‘Aqīdah aṭ-Ṭaḥāwiyyah.",
-      sumber: [
-        { label: "Buka PDF Tanya Jawab Azab & Nikmat Kubur", url: drivePdf("1WwYga_MexViR4eKfFpa3pVmF7WH6OHS3") },
-        { label: "Buka Syarḥ al-‘Aqīdah aṭ-Ṭaḥāwiyyah (KetabOnline)", url: ketabUrl("1241") }
-      ]
+   AQK: {
+  teks: "Tanya Jawab Tentang Azab dan Nikmat Qubur dan Syarḥ al-‘Aqīdah aṭ-Ṭaḥāwiyyah.",
+  sumber: [
+    {
+      label: "Buka PDF Tanya Jawab Azab dan Nikmat Kubur",
+      url: drivePdf("1WwYga_MexViR4eKfFpa3pVmF7WH6OHS3")
     },
+    {
+      label: "Buka Syarḥ al-‘Aqīdah aṭ-Ṭaḥāwiyyah (KetabOnline)",
+      url: ketabUrl("6001")
+    }
+  ]
+},
     FP: {
       teks: "Al-Fiqh al-Manhajī ‘alā Madhhab al-Imām asy-Syāfi‘ī & Al-Qawā‘id al-Fiqhiyyah.",
       sumber: [
