@@ -861,32 +861,89 @@ function openM(o){
   if(document.getElementById('mtg'))document.getElementById('mtg').href=linkTg;
   document.getElementById('mod').style.display='flex';
 }
-  async function copyWA(){
-  if(!curItem)return;
-  const {k,t,a}=curItem;
-  const kode=k.split('·')[0].trim();
-  const box=document.getElementById('mi');
-  const ps=Array.from(box.querySelectorAll('p, li'));
-  const isi=ps.map(p=>p.innerHTML
-  .replace(/<a[^>]+href=["']([^"']+)["'][^>]*>(.*?)<\/a>/gi,(m,u,txt)=>txt.replace(/<[^>]+>/g,'')+' ('+(u.startsWith('?')?location.origin+location.pathname+u:u)+')')
-    .replace(/<strong[^>]*>(.*?)<\/strong>/gi,'*$1*')
-    .replace(/<b[^>]*>(.*?)<\/b>/gi,'*$1*')
-    .replace(/<em[^>]*>(.*?)<\/em>/gi,'_$1_')
-    .replace(/<i[^>]*>(.*?)<\/i>/gi,'_$1_')
-    .replace(/<br\s*\/?>/gi,'\n')
-    .replace(/<[^>]+>/g,'')
-    .trim()
-  ).filter(Boolean).join('\n\n');
-  const teks='*Assalamualaikum Warahmatullahi Wabarakatuh*\n\n'
-    +(t?'*'+t.toUpperCase()+'*\n':'')
-    +(k?'_('+k+')_\n\n':'\n')
-    +(a?'*'+a+'*\n\n':'')
-    +isi+'\n\n'
-    +'_Sumber Pustaka:_\n'+linkMateri(kode)+'\n'
-    +'_Arsip Telegram:_\n'+(document.getElementById('mtg')?document.getElementById('mtg').href:'https://t.me')+'\n\n'
-    +'*Wassalamualaikum Warahmatullahi Wabarakatuh*';
-  await navigator.clipboard.writeText(teks);
-  alert('Teks siap WhatsApp berhasil disalin!');
+  async function copyWA() {
+  if (!curItem) return;
+
+  const { k, t, a } = curItem;
+  const kode = k.split('·')[0].trim();
+  const box = document.getElementById('mi').cloneNode(true);
+
+  // Rujukan otomatis modul tidak ikut disalin.
+  box.querySelectorAll('.pm-auto-rujukan').forEach(el => el.remove());
+
+  function ubahKeTeks(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.nodeValue;
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+    const tag = node.tagName.toLowerCase();
+    if (['script', 'style', 'button'].includes(tag)) return '';
+    if (tag === 'br') return '\n';
+
+    const isi = Array.from(node.childNodes)
+      .map(ubahKeTeks)
+      .join('');
+
+    if (tag === 'a') {
+      const href = node.getAttribute('href') || '';
+      let url = '';
+
+      try {
+        const alamat = new URL(href, location.href);
+        if (/^https?:$/.test(alamat.protocol)) url = alamat.href;
+      } catch {}
+
+      const label = isi.trim();
+      if (!url) return label;
+      return label === url ? url : label + '\n' + url;
+    }
+
+    if (['strong', 'b'].includes(tag)) return '*' + isi + '*';
+    if (['em', 'i'].includes(tag)) return '_' + isi + '_';
+
+    if (/^h[1-6]$/.test(tag)) {
+      return '\n\n*' + isi.trim() + '*\n\n';
+    }
+
+    if (tag === 'li') return '• ' + isi.trim() + '\n';
+
+    if (['p', 'div', 'ul', 'ol', 'blockquote'].includes(tag)) {
+      return '\n\n' + isi.trim() + '\n\n';
+    }
+
+    return isi;
+  }
+
+  const isi = ubahKeTeks(box)
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  const tombolTelegram = document.getElementById('mtg');
+  const telegram = tombolTelegram
+    ? tombolTelegram.href
+    : 'https://t.me/manhaj_thalabu_ilmi';
+
+  const teks = [
+    '*Assalāmu‘alaikum warahmatullāhi wabarakātuh.*',
+    t ? '*' + t.toUpperCase() + '*' : '',
+    k ? '_(' + k + ')_' : '',
+    a ? '*' + a + '*' : '',
+    isi,
+    '_Sumber Pustaka:_\n' + linkMateri(kode),
+    '_Arsip Telegram:_\n' + telegram,
+    '*Wassalāmu‘alaikum warahmatullāhi wabarakātuh.*'
+  ].filter(Boolean).join('\n\n');
+
+  try {
+    await navigator.clipboard.writeText(teks);
+    alert('Pesan WhatsApp berhasil disalin.');
+  } catch {
+    alert('Gagal menyalin. Izinkan akses clipboard, lalu coba kembali.');
+  }
 }
 
 function bukaMateriDariLink(){
@@ -1435,7 +1492,11 @@ function pilihKategori(nama){
       sedangProses = true;
 
       const info = ambilInfoModul();
-      if (isi.textContent.trim() && !/Rujukan/i.test(isi.textContent) && !isi.querySelector(".pm-auto-rujukan")) {
+      if (
+  isi.textContent.trim() &&
+  !/Rujukan|Sumber\s+Kitab|Bacaan\s+Lanjutan/i.test(isi.textContent) &&
+  !isi.querySelector(".pm-auto-rujukan")
+) {
         const p = document.createElement("p");
         p.className = "pm-auto-rujukan";
         p.innerHTML = "<strong>Rujukan.</strong> " + info.teks;
