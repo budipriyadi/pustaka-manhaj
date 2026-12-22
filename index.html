@@ -102,6 +102,42 @@
 }
 </style>  
 <head>
+  <script>
+(function () {
+  const navigasi = performance.getEntriesByType("navigation")[0];
+  const sedangRefresh = navigasi
+    ? navigasi.type === "reload"
+    : performance.navigation &&
+      performance.navigation.type === 1;
+
+  if (!sedangRefresh) return;
+
+  // Hapus penunjuk materi saat refresh.
+  const alamat = new URL(window.location.href);
+  alamat.searchParams.delete("m");
+  alamat.hash = "";
+
+  history.replaceState(history.state, "", alamat.href);
+
+  // Cegah browser mengembalikan posisi gulir sebelumnya.
+  if ("scrollRestoration" in history) {
+    history.scrollRestoration = "manual";
+  }
+
+  function kembaliKeAtas() {
+    const html = document.documentElement;
+    const gayaSebelumnya = html.style.scrollBehavior;
+
+    html.style.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    html.style.scrollBehavior = gayaSebelumnya;
+  }
+
+  window.addEventListener("pageshow", function () {
+    requestAnimationFrame(kembaliKeAtas);
+  }, { once: true });
+})();
+</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://googletagmanager.com/gtag/js?id=G-CZNM6DJQQM"></script>
 <script>
